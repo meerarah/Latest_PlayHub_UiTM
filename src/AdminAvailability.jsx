@@ -35,8 +35,8 @@ export default function AdminAvailability() {
       const courtsData = await api.getCourts();
       setCourts(courtsData);
 
-      const eventsData = await api.getEvents({ date: selectedDate });
-      setEvents(eventsData);
+      const eventsData = await api.getEvents({ date: selectedDate, type: 'full_court' });
+      setEvents(eventsData.filter(e => e.type === 'full_court'));
     } catch (error) {
       console.error("Error fetching availability data:", error);
     } finally {
@@ -174,19 +174,16 @@ export default function AdminAvailability() {
                 {AVAILABLE_SLOTS.map(hour => {
                   const event = events.find(e => e.courtId === court.id && e.slot === hour && e.status !== 'rejected');
                   const isBooked = !!event;
-                  const isFullCourt = event && event.type === 'full_court';
 
                   return (
                     <div 
                       key={hour}
                       onClick={() => event && setSelectedSlotEvent({ ...event, courtName: court.name })}
                       className={cn(
-                        "p-3 rounded-2xl border flex flex-col justify-between transition-all cursor-pointer relative group",
+                        "p-3 rounded-2xl border flex flex-col justify-between transition-all relative group",
                         !isBooked 
-                          ? "bg-emerald-50/70 border-emerald-200/80 hover:bg-emerald-100/80" 
-                          : isFullCourt 
-                          ? "bg-red-50/70 border-red-200/80 hover:bg-red-100/80" 
-                          : "bg-blue-50/70 border-blue-200/80 hover:bg-blue-100/80"
+                          ? "bg-emerald-50/70 border-emerald-200/80 hover:bg-emerald-100/80 cursor-default" 
+                          : "bg-red-50/70 border-red-200/80 hover:bg-red-100/80 cursor-pointer shadow-sm"
                       )}
                     >
                       <div className="flex justify-between items-center mb-2">
@@ -196,19 +193,19 @@ export default function AdminAvailability() {
                         </span>
                         <span className={cn(
                           "w-2.5 h-2.5 rounded-full",
-                          !isBooked ? "bg-emerald-500" : isFullCourt ? "bg-red-500" : "bg-blue-500 animate-pulse"
+                          !isBooked ? "bg-emerald-500" : "bg-red-500"
                         )} />
                       </div>
 
                       <div className="space-y-0.5">
                         <p className={cn(
                           "text-xs font-black leading-tight truncate",
-                          !isBooked ? "text-emerald-700" : isFullCourt ? "text-red-700" : "text-blue-700"
+                          !isBooked ? "text-emerald-700" : "text-red-700"
                         )}>
-                          {!isBooked ? "Available" : isFullCourt ? (event.studentName || "Booked") : "Join-In"}
+                          {!isBooked ? "Available" : (event.studentName || "Booked")}
                         </p>
                         <p className="text-[9px] font-bold text-admin-text/50 truncate">
-                          {!isBooked ? "Open slot" : isFullCourt ? `ID: ${event.studentid ? event.studentid.slice(0, 7) : 'Admin'}...` : `${event.currentPlayers || 1}/${event.maxplayers || 10} players`}
+                          {!isBooked ? "Open slot" : `ID: ${event.studentid ? event.studentid.slice(0, 7) : 'Admin'}...`}
                         </p>
                       </div>
 
@@ -233,11 +230,8 @@ export default function AdminAvailability() {
           <div className="bg-admin-panel border border-white/60 rounded-[40px] w-full max-w-md shadow-2xl p-8 animate-in zoom-in-95 duration-300">
             <div className="flex justify-between items-start mb-6">
               <div>
-                <span className={cn(
-                  "px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border",
-                  selectedSlotEvent.type === 'full_court' ? "bg-red-50 text-red-600 border-red-200" : "bg-blue-50 text-blue-600 border-blue-200"
-                )}>
-                  {selectedSlotEvent.type === 'full_court' ? 'Private Full Court Booking' : 'Shared Join-In Session'}
+                <span className="px-3 py-1 bg-red-50 text-red-600 border border-red-200 rounded-lg text-[9px] font-black uppercase tracking-widest">
+                  Private Full Court Booking
                 </span>
                 <h3 className="font-black text-xl text-admin-text mt-2">{selectedSlotEvent.courtName || selectedSlotEvent.venue}</h3>
               </div>
@@ -267,12 +261,6 @@ export default function AdminAvailability() {
                 <span className="text-admin-text/50">Approval Status:</span>
                 <span className="uppercase text-emerald-600 font-black">{selectedSlotEvent.status || 'Approved'}</span>
               </div>
-              {selectedSlotEvent.type === 'shared_session' && (
-                <div className="flex justify-between">
-                  <span className="text-admin-text/50">Player Count:</span>
-                  <span>{selectedSlotEvent.currentPlayers || 1} / {selectedSlotEvent.maxplayers || 10} Joined</span>
-                </div>
-              )}
             </div>
 
             <div className="mt-6 flex space-x-3">
